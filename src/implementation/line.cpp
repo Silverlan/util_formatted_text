@@ -234,7 +234,7 @@ TextLine &FormattedTextLine::Format()
 			auto startOffset = tagComponent->GetStartAnchorPoint()->GetTextCharOffset() - lineStartOffset;
 			if(offset == startOffset) {
 				auto formattedIdx = m_formattedLine.GetLength();
-				if(tagComponent->IsClosingTag() && formattedIdx > 0)
+				if(tagComponent->IsClosingTag() && !tagComponent->IsEscape() && formattedIdx > 0)
 					--formattedIdx;
 				for(auto i = offset; i < std::min(offset + tagComponent->GetLength(), len); ++i)
 					m_unformattedCharIndexToFormatted.at(i) = formattedIdx;
@@ -284,6 +284,11 @@ pragma::util::TSharedHandle<AnchorPoint> FormattedTextLine::CreateAnchorPoint(Ch
 
 pragma::util::TSharedHandle<TextTagComponent> FormattedTextLine::ParseTagComponent(CharOffset offset, const Utf8StringView &str)
 {
+	if(GetTargetText().AreEscapesEnabled() && str.length() >= 2 && str.at(0) == '{' && str.at(1) == '{') {
+		auto startAnchor = CreateAnchorPoint(offset);
+		auto endAnchor = CreateAnchorPoint(offset);
+		return pragma::util::TSharedHandle<TextTagComponent> {new TextEscapeComponent {"escape", startAnchor, endAnchor}};
+	}
 	if(str.empty() || str.length() < (TextTag::TAG_PREFIX.length() + TextTag::TAG_POSTFIX.length()) || str.substr(0, TextTag::TAG_PREFIX.length()) != TextTag::TAG_PREFIX)
 		return {};
 	auto isClosingTag = false;

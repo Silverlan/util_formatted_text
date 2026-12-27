@@ -14,6 +14,8 @@ export import pragma.util;
 
 export namespace pragma {
 	namespace string {
+		std::string escape_formatted_text(std::string_view text);
+
 		class AnchorPoint;
 		class TextTag;
 		class TextTagComponent;
@@ -61,6 +63,9 @@ export namespace pragma {
 			const Utf8String &GetUnformattedText() const;
 			const Utf8String &GetFormattedText() const;
 
+			void SetEscapesEnabled(bool enabled);
+			bool AreEscapesEnabled() const;
+
 			uint32_t GetMaxLineCount() const { return m_maxLineCount; }
 			void SetMaxLineCount(uint32_t c) { m_maxLineCount = c; }
 
@@ -88,7 +93,12 @@ export namespace pragma {
 			void DebugPrint(bool printTags = false) const;
 #endif
 		  private:
-			enum class StateFlags : uint8_t { None = 0u, TagsEnabled = 1u, PreserveTagsOnLineRemoval = TagsEnabled << 1u };
+			enum class StateFlags : uint8_t {
+				None = 0u,
+				TagsEnabled = 1u,
+				PreserveTagsOnLineRemoval = TagsEnabled << 1u,
+				EscapesEnabled = PreserveTagsOnLineRemoval << 1u,
+			};
 			FormattedText() = default;
 			LineIndex InsertLine(FormattedTextLine &line, LineIndex lineIdx = LAST_LINE);
 			void RemoveLine(LineIndex lineIdx, bool preserveTags);

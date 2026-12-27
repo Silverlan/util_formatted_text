@@ -35,10 +35,17 @@ export namespace pragma {
 			bool IsValid() const;
 			TextLength GetLength() const;
 			const std::string &GetTagName() const;
+			virtual bool IsEscape() const { return false; }
 		  private:
 			std::string m_tagName = "";
 			util::TSharedHandle<AnchorPoint> m_startAnchor = {};
 			util::TSharedHandle<AnchorPoint> m_endAnchor = {};
+		};
+
+		class TextEscapeComponent : public TextTagComponent {
+		public:
+			using TextTagComponent::TextTagComponent;
+			bool IsEscape() const override { return true; }
 		};
 
 		class TextOpeningTagComponent : public TextTagComponent {
@@ -46,8 +53,8 @@ export namespace pragma {
 			TextOpeningTagComponent(const std::string &tagName, const std::string &label, const std::vector<std::string> &attributes, const util::TSharedHandle<AnchorPoint> &startAnchor, const util::TSharedHandle<AnchorPoint> &endAnchor);
 			const std::string &GetLabel() const;
 			const std::vector<std::string> &GetTagAttributes() const;
-			virtual bool IsOpeningTag() const override;
-			virtual bool operator==(const TextTagComponent &other) const override;
+			bool IsOpeningTag() const override;
+			bool operator==(const TextTagComponent &other) const override;
 			bool operator==(const TextOpeningTagComponent &other) const;
 		  private:
 			std::string m_label = "";

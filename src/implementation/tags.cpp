@@ -69,7 +69,7 @@ void FormattedText::ParseTags(LineIndex lineIdx, CharOffset offset, TextLength l
 
 				auto offset = tagComponent->GetStartAnchorPoint()->GetTextCharOffset();
 				tagComponents.insert(std::find_if(tagComponents.begin(), tagComponents.end(), [offset](util::TSharedHandle<TextTagComponent> &hTagComponent) { return hTagComponent->GetStartAnchorPoint()->GetTextCharOffset() > offset; }), tagComponent);
-				i += tagComponent->GetLength();
+				i += tagComponent->IsEscape() ? 2 : tagComponent->GetLength();
 				continue;
 			}
 			++i;
@@ -136,6 +136,8 @@ void FormattedText::ParseTags(LineIndex lineIdx, CharOffset offset, TextLength l
 	std::vector<util::TSharedHandle<TextTag>> newOpenTags {};
 	for(auto &hTagComponent : newTagComponents) {
 		if(hTagComponent->IsValid() == false)
+			continue;
+		if(hTagComponent->IsEscape())
 			continue;
 		if(hTagComponent->IsOpeningTag()) {
 			auto offset = hTagComponent->GetStartAnchorPoint()->GetTextCharOffset();

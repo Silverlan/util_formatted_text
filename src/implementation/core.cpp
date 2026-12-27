@@ -33,7 +33,7 @@ Utf8String FormattedText::Substr(TextOffset startOffset, TextLength len) const
 	Utf8String result = "";
 	// result.reserve(len +m_textLines.size());
 	auto lineIndex = relOffset->first;
-	auto relCharOffset = relOffset->second;
+	auto charOffset = relOffset->second;
 	auto first = true;
 	while(lineIndex < m_textLines.size() && len > 0) {
 		if(first)
@@ -44,11 +44,10 @@ Utf8String FormattedText::Substr(TextOffset startOffset, TextLength len) const
 		}
 		auto &line = *m_textLines.at(lineIndex);
 
-		auto substr = line.Substr(startOffset, len);
+		auto substr = line.Substr(charOffset, len);
 		result += substr;
-
 		len -= substr.length();
-		startOffset = 0;
+		charOffset = 0;
 		++lineIndex;
 	}
 	return result;
@@ -69,7 +68,6 @@ bool FormattedText::operator==(const Utf8StringView &text) const
 {
 	TextOffset offset = 0;
 	TextLength len = 0;
-	auto it = text.begin();
 	for(auto lineIdx = decltype(m_textLines.size()) {0u}; lineIdx < m_textLines.size(); ++lineIdx) {
 		auto &line = m_textLines.at(lineIdx);
 		auto &lineText = line->GetUnformattedLine().GetText();
@@ -79,7 +77,6 @@ bool FormattedText::operator==(const Utf8StringView &text) const
 			return false;
 		offset += line->GetAbsLength();
 		len += line->GetLength();
-		it += line->GetAbsLength();
 		if(lineIdx == m_textLines.size() - 1) {
 			if(len != text.length())
 				return false;
@@ -183,21 +180,22 @@ void FormattedText::UpdateTextInfo() const
 	if(m_bDirty == false)
 		return;
 	m_bDirty = false;
-	m_textInfo.lineCount = 0u;
+	auto &lines = GetLines();
+	m_textInfo.lineCount = lines.size();
 	m_textInfo.charCount = 0u;
 	m_textInfo.unformattedText.clear();
 	m_textInfo.formattedText.clear();
-
-	auto &lines = GetLines();
+	auto first = true;
 	for(auto &line : lines) {
-		++m_textInfo.lineCount;
 		m_textInfo.charCount += line->GetAbsLength();
-		m_textInfo.unformattedText = line->GetUnformattedLine().GetText();
-		m_textInfo.formattedText = line->GetFormattedLine().GetText();
-		/*if(m_textInfo.lineCount != lines.size()) {
+		if(first)
+			first = false;
+		else {
 			m_textInfo.unformattedText += '\n';
 			m_textInfo.formattedText += '\n';
-		}*/
+		}
+		m_textInfo.unformattedText += line->GetUnformattedLine().GetText();
+		m_textInfo.formattedText += line->GetFormattedLine().GetText();
 	}
 }
 
@@ -650,6 +648,27 @@ void FormattedText::PopBackLine()
 	RemoveLine(m_textLines.size() - 1);
 }
 
+std::string pragma::string::escape_formatted_text(std::string_view text)
+{
+	std::string out;
+	out.reserve(text.size());
+	for(auto c : text) {
+		out += c;
+		if(c == '{')
+			out += '{';
+	}
+	return out;
+}
+
+void FormattedText::SetEscapesEnabled(bool enabled)
+{
+	using T = std::underlying_type_t<StateFlags>;
+	auto flags = static_cast<T>(m_stateFlags);
+	flags = enabled ? (flags | static_cast<T>(StateFlags::EscapesEnabled)) : (flags & ~static_cast<T>(StateFlags::EscapesEnabled));
+	m_stateFlags = static_cast<StateFlags>(flags);
+}
+bool FormattedText::AreEscapesEnabled() const { return (static_cast<std::underlying_type_t<StateFlags>>(m_stateFlags) & static_cast<std::underlying_type_t<StateFlags>>(StateFlags::EscapesEnabled)) != 0; }
+
 bool FormattedText::InsertText(const Utf8StringArg &text, LineIndex lineIdx, CharOffset charOffset)
 {
 	if(text->empty())
@@ -659,8 +678,16 @@ bool FormattedText::InsertText(const Utf8StringArg &text, LineIndex lineIdx, Cha
 
 	if(lines.empty())
 		return true;
-	while(m_textLines.size() + lines.size() > m_maxLineCount)
-		PopFrontLine(); // TODO: This may cause an infinite loop in some cases?
+	auto numPopped = 0u;
+	while(!m_textLines.empty() && m_textLines.size() + lines.size() > m_maxLineCount) {
+		PopFrontLine();
+		++numPopped;
+	}
+	if(lineIdx != LAST_LINE) {
+		if(lineIdx < numPopped)
+			return false;
+		lineIdx -= numPopped;
+	}
 	if(lineIdx == LAST_LINE)
 		lineIdx = m_textLines.size();
 	if(lineIdx > m_textLines.size() || (lineIdx == m_textLines.size() && charOffset != LAST_CHAR))

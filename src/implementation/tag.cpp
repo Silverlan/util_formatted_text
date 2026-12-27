@@ -28,13 +28,20 @@ Utf8String TextTagComponent::GetTagString(const FormattedText &text) const
 	auto len = endOffset - startOffset + 1;
 	return text.Substr(startOffset, len);
 }
+bool TextTagComponent::IsValid() const
+{
+	if(!m_startAnchor.IsValid() || !m_endAnchor.IsValid())
+		return false;
+	auto s = m_startAnchor->GetTextCharOffset();
+	auto e = m_endAnchor->GetTextCharOffset();
+	return IsEscape() ? e >= s : e > s;
+}
 const AnchorPoint *TextTagComponent::GetStartAnchorPoint() const { return const_cast<TextTagComponent *>(this)->GetStartAnchorPoint(); }
 AnchorPoint *TextTagComponent::GetStartAnchorPoint() { return m_startAnchor.Get(); }
 const AnchorPoint *TextTagComponent::GetEndAnchorPoint() const { return const_cast<TextTagComponent *>(this)->GetEndAnchorPoint(); }
 AnchorPoint *TextTagComponent::GetEndAnchorPoint() { return m_endAnchor.Get(); }
 bool TextTagComponent::IsClosingTag() const { return IsOpeningTag() == false; }
 bool TextTagComponent::IsOpeningTag() const { return false; }
-bool TextTagComponent::IsValid() const { return m_startAnchor.IsValid() && m_endAnchor.IsValid() && m_endAnchor->GetTextCharOffset() > m_startAnchor->GetTextCharOffset(); }
 TextLength TextTagComponent::GetLength() const { return m_endAnchor->GetTextCharOffset() - m_startAnchor->GetTextCharOffset() + 1; }
 const std::string &TextTagComponent::GetTagName() const { return m_tagName; }
 
