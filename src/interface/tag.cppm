@@ -16,6 +16,7 @@ export namespace pragma {
 		  public:
 			TextTagComponent(const std::string &tagName, const util::TSharedHandle<AnchorPoint> &startAnchor, const util::TSharedHandle<AnchorPoint> &endAnchor);
 			TextTagComponent(const TextTagComponent &) = delete;
+			virtual ~TextTagComponent() = default;
 			TextTagComponent &operator=(const TextTagComponent &) = delete;
 
 			virtual bool operator==(const TextTagComponent &other) const;
